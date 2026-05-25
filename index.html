@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>xiaoyawenaini 贪吃蛇</title>
+  <style>
+    :root {
+      --bg: #f7f3ea;
+      --panel: rgba(255, 252, 244, 0.86);
+      --ink: #39413f;
+      --muted: #73807b;
+      --line: rgba(90, 105, 99, 0.18);
+      --sage: #86a98f;
+      --sage-dark: #557b61;
+      --peach: #f2a98d;
+      --butter: #f4d36f;
+      --lavender: #a99bc8;
+      --sky: #8fb8c9;
+      --danger: #d9857a;
+      --shadow: 0 22px 70px rgba(72, 84, 78, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 16%, rgba(143, 184, 201, 0.28), transparent 30%),
+        radial-gradient(circle at 86% 12%, rgba(242, 169, 141, 0.24), transparent 28%),
+        linear-gradient(135deg, #f8f1e4 0%, #edf4ef 55%, #f4eef4 100%);
+      display: grid;
+      place-items: center;
+      padding: 22px;
+    }
+
+    main {
+      width: min(1120px, 100%);
+      display: grid;
+      grid-template-columns: minmax(310px, 1fr) 350px;
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .game-shell,
+    .side-panel {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.66);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .game-shell {
+      border-radius: 24px;
+      padding: clamp(14px, 2vw, 24px);
+      display: grid;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 3vw, 2.4rem);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .score-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      min-width: 92px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 9px 12px;
+      background: rgba(255, 255, 255, 0.48);
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.74rem;
+      margin-bottom: 3px;
+    }
+
+    .stat strong {
+      font-size: 1.2rem;
+    }
+
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      max-height: min(70vh, 720px);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(83, 103, 94, 0.16);
+      background: #edf4ee;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background: rgba(247, 243, 234, 0.68);
+      backdrop-filter: blur(8px);
+      transition: opacity 160ms ease, visibility 160ms ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .message {
+      width: min(420px, 100%);
+      border-radius: 18px;
+      padding: 22px;
+      background: rgba(255, 252, 244, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 18px 48px rgba(60, 73, 68, 0.16);
+      text-align: center;
+    }
+
+    .message h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.25rem, 4vw, 1.75rem);
+    }
+
+    .message p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 12px;
+      color: #fff;
+      background: var(--sage-dark);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 44px;
+      padding: 10px 16px;
+      box-shadow: 0 10px 24px rgba(85, 123, 97, 0.22);
+      transition: transform 130ms ease, box-shadow 130ms ease, background 130ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(85, 123, 97, 0.25);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.secondary {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.64);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+
+    .side-panel {
+      border-radius: 22px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .section p,
+    .section li {
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 0.95rem;
+    }
+
+    .section p {
+      margin: 0;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      padding: 7px 10px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.5);
+      font-size: 0.84rem;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 54px);
+      gap: 8px;
+      justify-content: center;
+      margin-top: auto;
+      touch-action: manipulation;
+    }
+
+    .controls button {
+      width: 54px;
+      height: 54px;
+      min-height: 54px;
+      padding: 0;
+      border-radius: 16px;
+      background: rgba(85, 123, 97, 0.88);
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .controls .blank {
+      visibility: hidden;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 12px;
+      }
+
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .side-panel {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="game-shell" aria-label="贪吃蛇游戏区域">
+      <div class="topbar">
+        <div>
+          <h1 id="siteTitle">xiaoyawenaini 贪吃蛇</h1>
+          <p class="subtitle">柔和版小游戏，吃到星果会短暂加速并打开传送门。</p>
+        </div>
+        <div class="score-row" aria-label="分数信息">
+          <div class="stat"><span>分数</span><strong id="score">0</strong></div>
+          <div class="stat"><span>最佳</span><strong id="best">0</strong></div>
+          <div class="stat"><span>长度</span><strong id="length">3</strong></div>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <canvas id="board" width="720" height="720" aria-label="游戏画布"></canvas>
+        <div class="overlay" id="overlay">
+          <div class="message">
+            <h2 id="overlayTitle">准备出发</h2>
+            <p id="overlayText">方向键或 WASD 控制，小蛇会穿过彩色传送门。手机上可用下方方向键。</p>
+            <button id="startButton">开始游戏</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-panel" aria-label="游戏设置和说明">
+      <div class="actions">
+        <button id="pauseButton" class="secondary">暂停</button>
+        <button id="restartButton">重开</button>
+      </div>
+
+      <div class="section">
+        <h2>玩法亮点</h2>
+        <ul>
+          <li>青苹果加 10 分，星果加 25 分并触发 6 秒微风加速。</li>
+          <li>吃到星果后，棋盘会出现一对传送门，可以跨越地图。</li>
+          <li>连吃会提升节奏，越长越有挑战。</li>
+        </ul>
+      </div>
+
+      <div class="section">
+        <h2>控制</h2>
+        <div class="pill-row">
+          <span class="pill">方向键</span>
+          <span class="pill">WASD</span>
+          <span class="pill">空格暂停</span>
+          <span class="pill">触屏按钮</span>
+        </div>
+      </div>
+
+      <div class="controls" aria-label="触屏方向键">
+        <span class="blank"></span>
+        <button data-dir="up" aria-label="向上">▲</button>
+        <span class="blank"></span>
+        <button data-dir="left" aria-label="向左">◀</button>
+        <button data-dir="down" aria-label="向下">▼</button>
+        <button data-dir="right" aria-label="向右">▶</button>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("board");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const lengthEl = document.getElementById("length");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayText = document.getElementById("overlayText");
+    const startButton = document.getElementById("startButton");
+    const pauseButton = document.getElementById("pauseButton");
+    const restartButton = document.getElementById("restartButton");
+    const grid = 24;
+    const cell = canvas.width / grid;
+    const bestKey = "soft-snake-best";
+    const colors = {
+      board: "#edf4ee",
+      grid: "rgba(83, 103, 94, 0.08)",
+      snake: "#6c9b78",
+      snakeAlt: "#86a98f",
+      head: "#557b61",
+      apple: "#f2a98d",
+      star: "#f4d36f",
+      portalA: "#8fb8c9",
+      portalB: "#a99bc8",
+      text: "#39413f"
+    };
+
+    let snake;
+    let food;
+    let starFood;
+    let portals;
+    let direction;
+    let nextDirection;
+    let score;
+    let tickMs;
+    let lastTick;
+    let running;
+    let paused;
+    let gameOver;
+    let breezeUntil;
+    let portalUntil;
+    let best = Number(localStorage.getItem(bestKey) || 0);
+
+    bestEl.textContent = best;
+
+    function resetGame() {
+      snake = [
+        { x: 11, y: 12 },
+        { x: 10, y: 12 },
+        { x: 9, y: 12 }
+      ];
+      direction = { x: 1, y: 0 };
+      nextDirection = { x: 1, y: 0 };
+      score = 0;
+      tickMs = 210;
+      lastTick = 0;
+      running = false;
+      paused = false;
+      gameOver = false;
+      breezeUntil = 0;
+      portalUntil = 0;
+      portals = null;
+      food = randomFreeCell();
+      starFood = randomFreeCell();
+      updateHud();
+      draw();
+      showOverlay("准备出发", "方向键或 WASD 控制，小蛇会穿过彩色传送门。手机上可用下方方向键。", "开始游戏");
+      pauseButton.textContent = "暂停";
+    }
+
+    function randomFreeCell() {
+      let point;
+      do {
+        point = {
+          x: Math.floor(Math.random() * grid),
+          y: Math.floor(Math.random() * grid)
+        };
+      } while (isSnake(point) || samePoint(point, food) || samePoint(point, starFood) || isPortal(point));
+      return point;
+    }
+
+    function isSnake(point) {
+      return snake?.some(part => samePoint(part, point));
+    }
+
+    function isPortal(point) {
+      return portals?.some(portal => samePoint(portal, point));
+    }
+
+    function samePoint(a, b) {
+      return a && b && a.x === b.x && a.y === b.y;
+    }
+
+    function startGame() {
+      if (gameOver) resetGame();
+      running = true;
+      paused = false;
+      hideOverlay();
+      pauseButton.textContent = "暂停";
+      requestAnimationFrame(loop);
+    }
+
+    function loop(timestamp) {
+      if (!running) return;
+      if (!paused && timestamp - lastTick >= currentTickMs()) {
+        step();
+        lastTick = timestamp;
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function currentTickMs() {
+      const breezeActive = Date.now() < breezeUntil;
+      return breezeActive ? Math.max(105, tickMs - 30) : tickMs;
+    }
+
+    function step() {
+      direction = nextDirection;
+      let head = {
+        x: snake[0].x + direction.x,
+        y: snake[0].y + direction.y
+      };
+
+      if (head.x < 0 || head.x >= grid || head.y < 0 || head.y >= grid) {
+        endGame();
+        return;
+      }
+
+      if (portals && Date.now() < portalUntil) {
+        if (samePoint(head, portals[0])) head = { ...portals[1] };
+        else if (samePoint(head, portals[1])) head = { ...portals[0] };
+      } else {
+        portals = null;
+      }
+
+      if (snake.some((part, index) => index !== snake.length - 1 && samePoint(part, head))) {
+        endGame();
+        return;
+      }
+
+      snake.unshift(head);
+
+      if (samePoint(head, food)) {
+        score += 10;
+        tickMs = Math.max(125, tickMs - 2);
+        food = randomFreeCell();
+      } else if (samePoint(head, starFood)) {
+        score += 25;
+        breezeUntil = Date.now() + 6000;
+        portalUntil = Date.now() + 12000;
+        portals = [randomFreeCell(), randomFreeCell()];
+        starFood = randomFreeCell();
+      } else {
+        snake.pop();
+      }
+
+      if (score > best) {
+        best = score;
+        localStorage.setItem(bestKey, String(best));
+      }
+      updateHud();
+    }
+
+    function endGame() {
+      gameOver = true;
+      running = false;
+      const message = score >= best && score > 0
+        ? "新纪录！换个链接名发给朋友挑战一下。"
+        : "碰到墙或自己啦，再来一局很快就能超过刚才。";
+      showOverlay("游戏结束", message, "再来一局");
+    }
+
+    function updateHud() {
+      scoreEl.textContent = score;
+      bestEl.textContent = best;
+      lengthEl.textContent = snake.length;
+    }
+
+    function changeDirection(dir) {
+      const map = {
+        up: { x: 0, y: -1 },
+        down: { x: 0, y: 1 },
+        left: { x: -1, y: 0 },
+        right: { x: 1, y: 0 }
+      };
+      const next = map[dir];
+      if (!next) return;
+      if (next.x + direction.x === 0 && next.y + direction.y === 0) return;
+      nextDirection = next;
+    }
+
+    function togglePause() {
+      if (!running && !gameOver) {
+        startGame();
+        return;
+      }
+      if (gameOver) return;
+      paused = !paused;
+      pauseButton.textContent = paused ? "继续" : "暂停";
+      if (paused) showOverlay("已暂停", "休息一下，按空格或继续按钮回到游戏。", "继续游戏");
+      else hideOverlay();
+    }
+
+    function showOverlay(title, text, buttonText) {
+      overlayTitle.textContent = title;
+      overlayText.textContent = text;
+      startButton.textContent = buttonText;
+      overlay.classList.remove("hidden");
+    }
+
+    function hideOverlay() {
+      overlay.classList.add("hidden");
+    }
+
+    function roundedRect(x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, radius);
+      ctx.fill();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = colors.board;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawGrid();
+      drawSoftPatch();
+      if (portals && Date.now() < portalUntil) portals.forEach((portal, index) => drawPortal(portal, index));
+      drawFood(food, colors.apple, "apple");
+      drawFood(starFood, colors.star, "star");
+      drawSnake();
+      drawStatusChip();
+    }
+
+    function drawGrid() {
+      ctx.strokeStyle = colors.grid;
+      ctx.lineWidth = 1;
+      for (let i = 1; i < grid; i++) {
+        const pos = i * cell;
+        ctx.beginPath();
+        ctx.moveTo(pos, 0);
+        ctx.lineTo(pos, canvas.height);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, pos);
+        ctx.lineTo(canvas.width, pos);
+        ctx.stroke();
+      }
+    }
+
+    function drawSoftPatch() {
+      const gradient = ctx.createRadialGradient(140, 130, 20, 180, 160, 260);
+      gradient.addColorStop(0, "rgba(255, 252, 244, 0.72)");
+      gradient.addColorStop(1, "rgba(255, 252, 244, 0)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawSnake() {
+      snake.forEach((part, index) => {
+        const inset = index === 0 ? 3 : 5;
+        ctx.fillStyle = index === 0 ? colors.head : (index % 2 ? colors.snakeAlt : colors.snake);
+        roundedRect(part.x * cell + inset, part.y * cell + inset, cell - inset * 2, cell - inset * 2, 9);
+
+        if (index === 0) {
+          ctx.fillStyle = "#f8fbf7";
+          const eyeOffsetX = direction.x === 0 ? 7 : direction.x > 0 ? 16 : 8;
+          const eyeOffsetY = direction.y === 0 ? 8 : direction.y > 0 ? 16 : 8;
+          ctx.beginPath();
+          ctx.arc(part.x * cell + eyeOffsetX, part.y * cell + eyeOffsetY, 3.5, 0, Math.PI * 2);
+          ctx.arc(part.x * cell + eyeOffsetX + (direction.x === 0 ? 10 : 0), part.y * cell + eyeOffsetY + (direction.y === 0 ? 10 : 0), 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    function drawFood(point, color, type) {
+      if (!point) return;
+      const cx = point.x * cell + cell / 2;
+      const cy = point.y * cell + cell / 2;
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 16;
+      if (type === "star") {
+        drawStar(cx, cy, 11, 5, 12);
+      } else {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#86a98f";
+        ctx.fillRect(cx + 3, cy - 16, 3, 8);
+      }
+      ctx.restore();
+    }
+
+    function drawStar(cx, cy, spikes, inner, outer) {
+      let rotation = Math.PI / 2 * 3;
+      let x = cx;
+      let y = cy;
+      const step = Math.PI / spikes;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - outer);
+      for (let i = 0; i < spikes; i++) {
+        x = cx + Math.cos(rotation) * outer;
+        y = cy + Math.sin(rotation) * outer;
+        ctx.lineTo(x, y);
+        rotation += step;
+        x = cx + Math.cos(rotation) * inner;
+        y = cy + Math.sin(rotation) * inner;
+        ctx.lineTo(x, y);
+        rotation += step;
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawPortal(point, index) {
+      const cx = point.x * cell + cell / 2;
+      const cy = point.y * cell + cell / 2;
+      ctx.save();
+      ctx.strokeStyle = index === 0 ? colors.portalA : colors.portalB;
+      ctx.lineWidth = 5;
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 12, 8, Math.PI / 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawStatusChip() {
+      const now = Date.now();
+      if (now >= breezeUntil && now >= portalUntil) return;
+      const label = now < breezeUntil ? "微风加速中" : "传送门开启";
+      ctx.fillStyle = "rgba(255, 252, 244, 0.82)";
+      roundedRect(18, 18, 142, 36, 18);
+      ctx.fillStyle = colors.text;
+      ctx.font = "700 16px Microsoft YaHei, sans-serif";
+      ctx.fillText(label, 34, 42);
+    }
+
+    document.addEventListener("keydown", event => {
+      const keyMap = {
+        ArrowUp: "up",
+        w: "up",
+        W: "up",
+        ArrowDown: "down",
+        s: "down",
+        S: "down",
+        ArrowLeft: "left",
+        a: "left",
+        A: "left",
+        ArrowRight: "right",
+        d: "right",
+        D: "right"
+      };
+      if (keyMap[event.key]) {
+        event.preventDefault();
+        changeDirection(keyMap[event.key]);
+        if (!running && !gameOver) startGame();
+      }
+      if (event.code === "Space") {
+        event.preventDefault();
+        togglePause();
+      }
+    });
+
+    document.querySelectorAll("[data-dir]").forEach(button => {
+      button.addEventListener("click", () => {
+        changeDirection(button.dataset.dir);
+        if (!running && !gameOver) startGame();
+      });
+    });
+
+    startButton.addEventListener("click", () => {
+      if (paused) togglePause();
+      else startGame();
+    });
+    pauseButton.addEventListener("click", togglePause);
+    restartButton.addEventListener("click", () => {
+      resetGame();
+      startGame();
+    });
+    resetGame();
+  </script>
+</body>
+</html>
